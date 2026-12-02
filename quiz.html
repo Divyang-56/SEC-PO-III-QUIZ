@@ -93,13 +93,13 @@
 
 <script>
 /* ============================================================
-   CONFIG — paste your Apps Script URL here
+   CONFIG — AAPKA URL YAHAN HAI
    ============================================================ */
-const ENDPOINT      = 'PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE';
+const ENDPOINT      = 'https://script.google.com/macros/s/AKfycbw-ckK5kVA2lCm5qE3Vaf-7AtDRzuUiMM2DE5JnO9XZe7ka_dDquNekkmUhFq_RUndp/exec';
 const DURATION_MIN  = 15;
 
 /* ============================================================
-   QUESTION BANK (no answers here — answers live in Apps Script)
+   QUESTION BANK
    ============================================================ */
 const QUIZ = [
   {
@@ -352,17 +352,14 @@ function startTimer(seconds) {
    TAB SWITCH AUTO-SUBMIT
    ============================================================ */
 function installTabWatcher() {
-  // 1. Tab / window visibility change — main trigger
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && !state.submitted) {
       submitQuiz('tab-switch');
     }
   });
 
-  // 2. Window blur — secondary trigger (DevTools, another window, etc.)
   window.addEventListener('blur', () => {
     if (!state.submitted) {
-      // small delay so it doesn't fire on accidental iframe focus shifts
       setTimeout(() => {
         if (!state.submitted && document.hasFocus() === false) {
           submitQuiz('window-blur');
@@ -371,7 +368,6 @@ function installTabWatcher() {
     }
   });
 
-  // 3. Page hide (back navigation / tab close)
   window.addEventListener('pagehide', () => {
     if (!state.submitted) submitQuiz('page-hide');
   });
