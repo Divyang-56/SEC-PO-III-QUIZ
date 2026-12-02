@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SEC PO-III Quiz</title>
+<style>
+  *{box-sizing:border-box;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+  body{margin:0;background:#eef2f7;color:#1f2937;line-height:1.55;padding:16px}
+  .card{background:#fff;border-radius:14px;padding:24px;max-width:820px;margin:0 auto;
+        box-shadow:0 4px 20px rgba(0,0,0,.08)}
+  h1{font-size:1.4rem;margin:0 0 6px}
+  h2{font-size:1.15rem;margin:24px 0 10px;border-left:4px solid #2563eb;padding-left:10px}
+  h3{font-size:1.05rem;margin:0 0 8px;color:#15803d}
+  .sub{color:#6b7280;font-size:.85rem;margin:0 0 18px}
+  .marks{font-weight:400;color:#64748b;font-size:.8rem}
+  label{display:block;font-weight:600;font-size:.9rem;margin:12px 0 6px}
+  input[type=text],select{width:100%;padding:10px 12px;border:1px solid #cbd5e1;
+        border-radius:9px;font-size:.95rem;font-family:inherit;background:#fff}
+  input:focus,select:focus{outline:2px solid #2563eb;border-color:#2563eb}
+  button{width:100%;margin-top:20px;padding:13px;border:0;border-radius:10px;
+        background:#2563eb;color:#fff;font-size:1rem;font-weight:600;cursor:pointer}
+  button:hover{background:#1d4ed8}
+  button:disabled{background:#94a3b8;cursor:not-allowed}
+  .error{color:#dc2626;font-size:.85rem;min-height:1.2em;margin:8px 0 0}
+  .note{color:#6b7280;font-size:.8rem;text-align:center;margin-top:12px}
+  .hidden{display:none!important}
+  .head{display:flex;justify-content:space-between;align-items:center;
+        border-bottom:1px solid #e5e7eb;padding-bottom:12px}
+  .timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.2rem;
+        background:#eff6ff;color:#1d4ed8;padding:6px 14px;border-radius:9px}
+  .timer.warn{background:#fee2e2;color:#b91c1c}
+  .warning{background:#fef3c7;border:1px solid #fbbf24;color:#92400e;
+          padding:10px 14px;border-radius:8px;font-size:.85rem;margin:12px 0}
+  .optlist{background:#f8fafc;border:1px dashed #cbd5e1;border-radius:9px;
+          padding:10px 12px 10px 30px;margin:8px 0 16px;font-size:.9rem}
+  .qrow{padding:12px 0;border-bottom:1px dashed #e5e7eb}
+  .qrow:last-child{border-bottom:0}
+  .qtext{font-size:.95rem;font-weight:600;margin:0 0 10px}
+  .radios{display:flex;flex-wrap:wrap;gap:8px}
+  .radios label{display:flex;align-items:center;gap:8px;font-weight:400;margin:0;
+        background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;
+        padding:10px 13px;flex:1 1 46%;cursor:pointer;font-size:.9rem}
+  .radios input{width:auto;margin:0}
+  .radios label:has(input:checked){background:#eff6ff;border-color:#2563eb}
+  .result{text-align:center;padding:24px 0}
+  .score{font-size:3rem;font-weight:800;color:#1d4ed8;margin:8px 0}
+</style>
+</head>
+<body>
+
+<!-- ============ SCREEN 1 : LOGIN ============ -->
+<div id="screen-login" class="card">
+  <h1>SEC PO-III Quiz</h1>
+  <p class="sub">Introduction to Manufacturing of Bakery Products (0+2)<br>
+     College of Food Processing Technology &amp; Bio-Energy, AAU Anand</p>
+
+  <label>Enrollment Number</label>
+  <input id="in-enroll" type="text" placeholder="e.g. 20230123456" autocomplete="off">
+
+  <label>Full Name</label>
+  <input id="in-name" type="text" placeholder="Your full name" autocomplete="off">
+
+  <div class="warning">
+    ⚠️ <b>Warning:</b> Tab switch / window minimize / clicking outside the quiz
+    will <b>auto-submit</b> your quiz immediately. Do not leave this window.
+  </div>
+
+  <button id="btn-start">Start Quiz</button>
+  <p id="login-err" class="error"></p>
+  <p class="note">Duration: 15 min &nbsp;·&nbsp; Total Marks: 10 &nbsp;·&nbsp; 20 questions</p>
+</div>
+
+<!-- ============ SCREEN 2 : QUIZ ============ -->
+<div id="screen-quiz" class="card hidden">
+  <div class="head">
+    <div><strong id="hdr-name"></strong><br><small id="hdr-enroll"></small></div>
+    <div id="timer" class="timer">15:00</div>
+  </div>
+  <div id="quiz-body"></div>
+  <button id="btn-submit">Submit Quiz</button>
+</div>
+
+<!-- ============ SCREEN 3 : RESULT ============ -->
+<div id="screen-result" class="card hidden">
+  <div class="result">
+    <h2>✔ Quiz Submitted</h2>
+    <p id="result-msg"></p>
+    <div id="result-score" class="score"></div>
+    <p id="result-breakdown" style="color:#6b7280;font-size:.9rem"></p>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   CONFIG — paste your Apps Script URL here
+   ============================================================ */
+const ENDPOINT      = 'PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE';
+const DURATION_MIN  = 15;
+
+/* ============================================================
+   QUESTION BANK (no answers here — answers live in Apps Script)
+   ============================================================ */
+const QUIZ = [
+  {
+    id:'match', title:'Q1. Match the Following', marks:'2.5 marks · 5 × 0.5', type:'match',
+    options:[
+      {key:'A', text:'Premature setting of crust'},
+      {key:'B', text:'Excessive biscuit spread'},
+      {key:'C', text:'Hollow bottom'},
+      {key:'D', text:'Separation of laminated layers'},
+      {key:'E', text:'Uneven baking and blister formation'}
+    ],
+    questions:[
+      'High pH of biscuit dough',
+      'Excessive top heat during baking',
+      'Insufficient dusting between dough sheets',
+      'High temperature in the first oven zone',
+      'Too hot oven causing surface blister'
+    ]
+  },
+  {
+    id:'tf', title:'Q2. True or False', marks:'2.5 marks · 5 × 0.5', type:'tf',
+    questions:[
+      'Moisture content of wheat flour must never exceed 13 percent.',
+      'Sugar is crucial for the Maillard reaction and caramelization, dictating the surface colour and flavour.',
+      'The mixer is run on high speed only until a crumbly dough forms.',
+      'Cold dough can cause fat to remain solid and reduce biscuit spread.',
+      'Sodium bicarbonate decomposes on heating into carbon dioxide, ammonia gas and water.'
+    ]
+  },
+  {
+    id:'fib', title:'Q3. Fill in the Blanks', marks:'2.5 marks · 5 × 0.5', type:'fib',
+    questions:[
+      '__________ is small, uniform, and possesses a high surface area, which is essential for the incorporation of air during the creaming process.',
+      'Short dough biscuits are made using __________ wheat flour.',
+      'The particle size of aerating chemicals must be fine enough to pass through an __________ mesh sieve to ensure uniform dispersion.',
+      'Excess moisture destroys the __________ and promotes mold growth.',
+      'The functionality of sugar is heavily dependent on its __________.'
+    ]
+  },
+  {
+    id:'mcq', title:'Q4. Multiple Choice Questions', marks:'2.5 marks · 5 × 0.5', type:'mcq',
+    questions:[
+      {q:'Which factor mainly controls the spread of short-dough biscuits?',
+       options:{A:'Flour extraction rate', B:'Fat and sugar content',
+                C:'Cooling time', D:'Packaging material'}},
+      {q:'What is the main purpose of docking in biscuit production?',
+       options:{A:'To improve colour', B:'To prevent blister formation',
+                C:'To increase sweetness', D:'To reduce fat content'}},
+      {q:'Which process gives biscuits a crisp texture during baking?',
+       options:{A:'Moisture removal and setting of texture', B:'Protein enrichment',
+                C:'Fat absorption', D:'Increase in sugar particle size'}},
+      {q:'Which forming method is most suitable for soft biscuit dough?',
+       options:{A:'Sheeting', B:'Wire cutting',
+                C:'Rotary moulder', D:'Extrusion'}},
+      {q:'Why is fat plasticity important during biscuit dough preparation?',
+       options:{A:'It helps incorporate air during creaming', B:'It increases flour protein',
+                C:'It prevents sugar dissolution', D:'It increases baking temperature'}}
+    ]
+  }
+];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const state = {
+  enroll:'', name:'',
+  startTime:0, endTime:0, timerId:null,
+  submitted:false, autoSubmitted:false
+};
+
+const $ = s => document.querySelector(s);
+const el = (tag, cls, html) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (html !== undefined) n.innerHTML = html;
+  return n;
+};
+
+/* ============================================================
+   LOGIN
+   ============================================================ */
+$('#btn-start').addEventListener('click', () => {
+  const enroll = $('#in-enroll').value.trim();
+  const name   = $('#in-name').value.trim();
+  const err    = $('#login-err');
+
+  if (!/^[A-Za-z0-9\-\/]{4,20}$/.test(enroll)) {
+    err.textContent = 'Enter a valid enrollment number (4–20 chars).';
+    return;
+  }
+  if (name.length < 3) {
+    err.textContent = 'Enter your full name.';
+    return;
+  }
+  err.textContent = '';
+
+  state.enroll = enroll.toUpperCase();
+  state.name   = name;
+
+  $('#hdr-name').textContent   = name;
+  $('#hdr-enroll').textContent = enroll.toUpperCase();
+  $('#screen-login').classList.add('hidden');
+  $('#screen-quiz').classList.remove('hidden');
+
+  renderQuiz();
+  startTimer(DURATION_MIN * 60);
+  installTabWatcher();
+  window.scrollTo(0, 0);
+});
+
+/* ============================================================
+   RENDER QUIZ
+   ============================================================ */
+function renderQuiz() {
+  const body = $('#quiz-body');
+  body.innerHTML = '';
+
+  QUIZ.forEach(sec => {
+    const wrap = el('section');
+    wrap.appendChild(el('h2', '', `${sec.title} <span class="marks">(${sec.marks})</span>`));
+
+    if (sec.type === 'match') wrap.appendChild(renderMatch(sec));
+    if (sec.type === 'tf')    wrap.appendChild(renderTF(sec));
+    if (sec.type === 'fib')   wrap.appendChild(renderFIB(sec));
+    if (sec.type === 'mcq')   wrap.appendChild(renderMCQ(sec));
+
+    body.appendChild(wrap);
+  });
+}
+
+function renderMatch(sec) {
+  const frag = document.createDocumentFragment();
+  const list = el('ul', 'optlist');
+  list.innerHTML = sec.options.map(o => `<li><b>${o.key}.</b> ${o.text}</li>`).join('');
+  frag.appendChild(list);
+
+  sec.questions.forEach((q, i) => {
+    const row = el('div', 'qrow');
+    row.appendChild(el('p', 'qtext', `${i+1}. ${q}`));
+    const sel = el('select');
+    sel.dataset.section = sec.id;
+    sel.dataset.index   = i;
+    sel.className       = 'answer';
+    sel.innerHTML = '<option value="">-- Select option --</option>' +
+      sec.options.map(o => `<option value="${o.key}">${o.key}</option>`).join('');
+    row.appendChild(sel);
+    frag.appendChild(row);
+  });
+  return frag;
+}
+
+function renderTF(sec) {
+  const frag = document.createDocumentFragment();
+  sec.questions.forEach((q, i) => {
+    const row = el('div', 'qrow');
+    row.appendChild(el('p', 'qtext', `${i+1}. ${q}`));
+    const rg = el('div', 'radios');
+    ['True', 'False'].forEach(v => {
+      rg.appendChild(el('label', '',
+        `<input type="radio" class="answer" name="tf_${i}" value="${v}"
+                data-section="${sec.id}" data-index="${i}"> ${v}`));
+    });
+    row.appendChild(rg);
+    frag.appendChild(row);
+  });
+  return frag;
+}
+
+function renderFIB(sec) {
+  const frag = document.createDocumentFragment();
+  sec.questions.forEach((q, i) => {
+    const row = el('div', 'qrow');
+    row.appendChild(el('p', 'qtext', `${i+1}. ${q}`));
+    const inp = el('input');
+    inp.type        = 'text';
+    inp.className   = 'answer';
+    inp.placeholder = 'Type your answer';
+    inp.autocomplete = 'off';
+    inp.dataset.section = sec.id;
+    inp.dataset.index   = i;
+    row.appendChild(inp);
+    frag.appendChild(row);
+  });
+  return frag;
+}
+
+function renderMCQ(sec) {
+  const frag = document.createDocumentFragment();
+  sec.questions.forEach((item, i) => {
+    const row = el('div', 'qrow');
+    row.appendChild(el('p', 'qtext', `${i+1}. ${item.q}`));
+    const rg = el('div', 'radios');
+    Object.entries(item.options).forEach(([k, v]) => {
+      rg.appendChild(el('label', '',
+        `<input type="radio" class="answer" name="mcq_${i}" value="${k}"
+                data-section="${sec.id}" data-index="${i}"> <span><b>${k}.</b> ${v}</span>`));
+    });
+    row.appendChild(rg);
+    frag.appendChild(row);
+  });
+  return frag;
+}
+
+/* ============================================================
+   COLLECT ANSWERS
+   ============================================================ */
+function collectAnswers() {
+  const out = { match:[], tf:[], fib:[], mcq:[] };
+  QUIZ.forEach(s => {
+    out[s.id] = s.questions.map(() => '');
+  });
+  document.querySelectorAll('.answer').forEach(node => {
+    const sec = node.dataset.section;
+    const idx = Number(node.dataset.index);
+    if (node.type === 'radio') {
+      if (node.checked) out[sec][idx] = node.value;
+    } else {
+      out[sec][idx] = node.value.trim();
+    }
+  });
+  return out;
+}
+
+/* ============================================================
+   TIMER
+   ============================================================ */
+function startTimer(seconds) {
+  state.startTime = Date.now();
+  state.endTime   = state.startTime + seconds * 1000;
+  const t = $('#timer');
+
+  const tick = () => {
+    const left = state.endTime - Date.now();
+    if (left <= 0) {
+      t.textContent = '00:00';
+      clearInterval(state.timerId);
+      submitQuiz('time-up');
+      return;
+    }
+    const m = Math.floor(left / 60000);
+    const s = Math.floor((left % 60000) / 1000);
+    t.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    t.classList.toggle('warn', left <= 60000);
+  };
+  tick();
+  state.timerId = setInterval(tick, 500);
+}
+
+/* ============================================================
+   TAB SWITCH AUTO-SUBMIT
+   ============================================================ */
+function installTabWatcher() {
+  // 1. Tab / window visibility change — main trigger
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && !state.submitted) {
+      submitQuiz('tab-switch');
+    }
+  });
+
+  // 2. Window blur — secondary trigger (DevTools, another window, etc.)
+  window.addEventListener('blur', () => {
+    if (!state.submitted) {
+      // small delay so it doesn't fire on accidental iframe focus shifts
+      setTimeout(() => {
+        if (!state.submitted && document.hasFocus() === false) {
+          submitQuiz('window-blur');
+        }
+      }, 400);
+    }
+  });
+
+  // 3. Page hide (back navigation / tab close)
+  window.addEventListener('pagehide', () => {
+    if (!state.submitted) submitQuiz('page-hide');
+  });
+}
+
+/* ============================================================
+   SUBMIT
+   ============================================================ */
+document.getElementById('btn-submit').addEventListener('click', () => {
+  if (confirm('Submit your quiz? You will not be able to change answers.')) {
+    submitQuiz('manual');
+  }
+});
+
+async function submitQuiz(reason) {
+  if (state.submitted) return;
+  state.submitted = true;
+  state.autoSubmitted = (reason !== 'manual');
+  clearInterval(state.timerId);
+
+  const btn = $('#btn-submit');
+  btn.disabled = true;
+  btn.textContent = 'Submitting…';
+
+  const payload = {
+    enroll:       state.enroll,
+    name:         state.name,
+    answers:      collectAnswers(),
+    timeTaken:    Math.round((Date.now() - state.startTime) / 1000),
+    submitReason: reason
+  };
+
+  let res;
+  try {
+    const r = await fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    res = await r.json();
+  } catch (e) {
+    res = { ok:false, msg:'Network error — contact your instructor immediately. Do NOT close this page.' };
+  }
+
+  $('#screen-quiz').classList.add('hidden');
+  $('#screen-result').classList.remove('hidden');
+  window.scrollTo(0, 0);
+
+  if (res.ok) {
+    const tag = state.autoSubmitted
+      ? `<span style="color:#dc2626;font-weight:600">Auto-submitted (${reason})</span>`
+      : `Submitted manually`;
+    $('#result-msg').innerHTML =
+      `Thank you, <b>${state.name}</b> (${state.enroll}).<br>${tag}`;
+    $('#result-score').textContent = `${res.score} / 10`;
+    if (res.breakdown) {
+      $('#result-breakdown').innerHTML =
+        `Match: ${res.breakdown.match}/2.5 &nbsp;·&nbsp; ` +
+        `T/F: ${res.breakdown.tf}/2.5 &nbsp;·&nbsp; ` +
+        `Fill: ${res.breakdown.fill}/2.5 &nbsp;·&nbsp; ` +
+        `MCQ: ${res.breakdown.mcq}/2.5`;
+    }
+  } else {
+    $('#result-msg').innerHTML = `⚠️ ${res.msg || 'Submission failed.'}`;
+    $('#result-score').textContent = '—';
+  }
+}
+</script>
+</body>
+</html>
